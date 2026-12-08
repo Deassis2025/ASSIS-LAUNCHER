@@ -330,8 +330,7 @@ private fun buildFolders(apps: List<LaunchApp>): List<AppFolder> {
             .filter { used.add(it.packageName) }
         if (matches.isEmpty()) null else AppFolder(name, emoji, matches)
     }
-    val others = apps.filterNot { it.packageName in used }
-    return result + if (others.size >= 3) listOf(AppFolder("Outros", "📁", others)) else emptyList()
+    return result
 }
 
 private fun Drawable.toAppBitmap(): Bitmap {
