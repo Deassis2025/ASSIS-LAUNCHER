@@ -1,21 +1,16 @@
 package com.assis.launcher
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,17 +20,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -43,7 +37,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class LaunchApp(val label: String, val packageName: String)
+private data class LaunchApp(val label: String, val packageName: String, val icon: Bitmap)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,16 +46,16 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 val pm = packageManager
                 val apps = remember {
-                    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                    pm.queryIntentActivities(intent, 0)
-                        .mapNotNull { info ->
-                            val name = info.loadLabel(pm)?.toString()?.trim().orEmpty()
-                            val pkg = info.activityInfo?.packageName.orEmpty()
-                            if (name.isNotBlank() && pkg != packageName) LaunchApp(name, pkg) else null
-                        }
-                        .distinctBy { it.packageName }
+                    val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    pm.queryIntentActivities(query, 0).mapNotNull { info ->
+                        val label = info.loadLabel(pm)?.toString()?.trim().orEmpty()
+                        val pkg = info.activityInfo?.packageName.orEmpty()
+                        if (label.isBlank() || pkg == packageName) null
+                        else LaunchApp(label, pkg, info.loadIcon(pm).toAppBitmap())
+                    }.distinctBy { it.packageName }
                         .sortedBy { it.label.lowercase(Locale.getDefault()) }
                 }
+
                 var search by remember { mutableStateOf("") }
                 var clock by remember { mutableStateOf("") }
                 var date by remember { mutableStateOf("") }
@@ -77,172 +71,132 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val filtered = apps.filter { it.label.contains(search, ignoreCase = true) }
+                val dock = remember(apps) {
+                    val terms = listOf("telefone", "phone", "mensagem", "message", "chrome", "câmera", "camera")
+                    val chosen = terms.mapNotNull { term ->
+                        apps.firstOrNull { it.label.contains(term, ignoreCase = true) }
+                    }.distinctBy { it.packageName }.take(4)
+                    (chosen + apps.filterNot { app -> chosen.any { it.packageName == app.packageName } })
+                        .distinctBy { it.packageName }.take(4)
+                }
+
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF182747), Color(0xFF526F9E), Color(0xFF754E80), Color(0xFF17223D))
-                            )
-                        )
-                        .padding(horizontal = 18.dp, vertical = 16.dp)
+                    Modifier.fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(
+                            Color(0xFF17233D), Color(0xFF334D78),
+                            Color(0xFF52658A), Color(0xFF26233F)
+                        )))
+                        .padding(horizontal = 20.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("ASSIS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text("●●●  Wi-Fi  ▰", color = Color.White, fontSize = 12.sp)
+                    Column(Modifier.fillMaxSize().padding(top = 18.dp, bottom = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("ASSIS", color = Color.White, fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Text("Seu Android. Seu estilo.", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
                         }
 
-                        Spacer(Modifier.height(34.dp))
-                        Text(
-                            clock,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = Color.White,
-                            fontSize = 66.sp,
-                            fontWeight = FontWeight.Light,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            date,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 15.sp,
-                            textAlign = TextAlign.Center
-                        )
+                        Spacer(Modifier.height(32.dp))
+                        Text(clock, Modifier.fillMaxWidth(), color = Color.White, fontSize = 76.sp,
+                            fontWeight = FontWeight.ExtraLight, letterSpacing = (-3).sp,
+                            textAlign = TextAlign.Center)
+                        Text(date, Modifier.fillMaxWidth(), color = Color.White.copy(alpha = .88f),
+                            fontSize = 15.sp, textAlign = TextAlign.Center)
 
                         Spacer(Modifier.height(26.dp))
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = Color.White.copy(alpha = 0.17f),
-                            shape = RoundedCornerShape(22.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(17.dp),
+                        Surface(Modifier.fillMaxWidth(), color = Color.White.copy(alpha = .13f),
+                            shape = RoundedCornerShape(26.dp)) {
+                            Row(Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
+                                horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column {
-                                    Text("Bom dia ☀️", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                    Text("Seu Android, do seu jeito.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                                    Text("Olá! ☀️", color = Color.White, fontSize = 19.sp,
+                                        fontWeight = FontWeight.SemiBold)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text("Tudo o que você precisa, em um só lugar.",
+                                        color = Color.White.copy(alpha = .78f), fontSize = 12.sp)
                                 }
-                                Text("🌤️", fontSize = 28.sp)
+                                Text("✦", color = Color.White, fontSize = 30.sp)
                             }
                         }
 
-                        Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.height(16.dp))
                         OutlinedTextField(
-                            value = search,
-                            onValueChange = { search = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            placeholder = { Text("⌕  Buscar aplicativos", color = Color.White.copy(alpha = 0.75f)) },
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-                            shape = RoundedCornerShape(18.dp),
+                            value = search, onValueChange = { search = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            placeholder = { Text("⌕  Buscar aplicativos", color = Color.White.copy(alpha = .72f)) },
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.White.copy(alpha = 0.15f),
-                                unfocusedContainerColor = Color.White.copy(alpha = 0.12f),
-                                focusedIndicatorColor = Color.White.copy(alpha = 0.55f),
-                                unfocusedIndicatorColor = Color.White.copy(alpha = 0.25f),
+                                focusedContainerColor = Color.White.copy(alpha = .13f),
+                                unfocusedContainerColor = Color.White.copy(alpha = .10f),
+                                focusedIndicatorColor = Color.White.copy(alpha = .48f),
+                                unfocusedIndicatorColor = Color.White.copy(alpha = .20f),
                                 cursorColor = Color.White
                             )
                         )
 
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(12.dp))
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(4),
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            columns = GridCells.Fixed(4), modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             items(filtered, key = { it.packageName }) { app ->
                                 Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                                         .clickable {
-                                            val launch = pm.getLaunchIntentForPackage(app.packageName)
-                                            if (launch != null) startActivity(launch)
-                                        }
-                                        .padding(vertical = 4.dp),
+                                            packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
+                                        }.padding(vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(57.dp)
-                                            .background(
-                                                Brush.linearGradient(listOf(Color(0xFFF8FAFF), Color(0xFFCBD8EE))),
-                                                RoundedCornerShape(17.dp)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            app.label.take(1).uppercase(),
-                                            color = Color(0xFF263A5D),
-                                            fontSize = 25.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Spacer(Modifier.height(5.dp))
-                                    Text(
-                                        app.label,
-                                        color = Color.White,
-                                        fontSize = 10.sp,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
+                                    Image(app.icon.asImageBitmap(), contentDescription = app.label,
+                                        modifier = Modifier.size(58.dp).clip(RoundedCornerShape(15.dp)))
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(app.label, color = Color.White, fontSize = 10.sp,
+                                        lineHeight = 12.sp, textAlign = TextAlign.Center,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
 
                         if (filtered.isEmpty()) {
-                            Text(
-                                "Nenhum aplicativo encontrado",
-                                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                                color = Color.White,
-                                textAlign = TextAlign.Center
-                            )
+                            Text("Nenhum aplicativo encontrado",
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                color = Color.White, textAlign = TextAlign.Center)
                         }
 
-                        Surface(
-                            color = Color.White.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 13.dp, horizontal = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly
-                            ) {
-                                apps.take(4).forEach { app ->
-                                    Text(
-                                        app.label.take(1).uppercase(),
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(15.dp))
+                        Surface(Modifier.fillMaxWidth(), color = Color.White.copy(alpha = .17f),
+                            shape = RoundedCornerShape(30.dp)) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                dock.forEach { app ->
+                                    Image(app.icon.asImageBitmap(), contentDescription = app.label,
+                                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
                                             .clickable {
-                                                pm.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
-                                            }
-                                            .padding(top = 10.dp),
-                                        color = Color(0xFF263A5D),
-                                        fontSize = 21.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
-                                    )
+                                                packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
+                                            })
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "ASSIS LAUNCHER",
-                            modifier = Modifier.fillMaxWidth(),
-                            color = Color.White.copy(alpha = 0.65f),
-                            fontSize = 10.sp,
-                            textAlign = TextAlign.Center
-                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text("ASSIS LAUNCHER", Modifier.fillMaxWidth(),
+                            color = Color.White.copy(alpha = .58f), fontSize = 10.sp,
+                            letterSpacing = 1.5.sp, textAlign = TextAlign.Center)
                     }
                 }
             }
         }
+    }
+}
+
+private fun Drawable.toAppBitmap(): Bitmap {
+    val w = (intrinsicWidth.takeIf { it > 0 } ?: 96).coerceAtMost(192)
+    val h = (intrinsicHeight.takeIf { it > 0 } ?: 96).coerceAtMost(192)
+    return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bitmap ->
+        val canvas = Canvas(bitmap)
+        setBounds(0, 0, canvas.width, canvas.height)
+        draw(canvas)
     }
 }
