@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10182c">
+<title>ASSIS LAUNCHER</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff;background:radial-gradient(ellipse at 20% 15%,#5577b8 0,transparent 38%),radial-gradient(ellipse at 85% 75%,#9b5b91 0,transparent 35%),linear-gradient(145deg,#111b35,#243d68 55%,#11182d);display:flex;justify-content:center;align-items:center;padding:22px}.phone{width:min(100%,390px);min-height:820px;border:1px solid #ffffff35;border-radius:42px;padding:22px 20px 20px;background:#ffffff0c;box-shadow:0 25px 90px #0008;backdrop-filter:blur(18px);display:flex;flex-direction:column}.status{display:flex;justify-content:space-between;font-size:13px;font-weight:650;padding:2px 5px}.clock{margin-top:42px;text-align:center}.clock .time{font-size:66px;letter-spacing:-4px;font-weight:250}.clock .date{font-size:16px;color:#ffffffc9}.widget{margin:30px 0 26px;padding:16px 18px;border:1px solid #ffffff35;background:#ffffff20;border-radius:23px;display:flex;justify-content:space-between;align-items:center}.widget strong{font-size:15px}.widget small{display:block;color:#ffffffbd;margin-top:5px}.weather{font-size:30px}.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 12px;margin-top:10px}.app{text-align:center;font-size:11px;color:#ffffffed}.ico{width:58px;height:58px;border-radius:17px;margin:0 auto 7px;display:grid;place-items:center;font-size:27px;background:linear-gradient(145deg,#ffffffeb,#cbd6e9);box-shadow:0 6px 16px #0003;color:#24334d}.search{margin-top:auto;margin-bottom:16px;border:1px solid #ffffff38;background:#ffffff20;border-radius:18px;padding:12px 15px;color:#ffffffc9;text-align:center;font-size:14px}.dock{display:flex;justify-content:space-around;align-items:center;padding:12px 9px;border-radius:25px;background:#ffffff35;border:1px solid #ffffff45}.dock .ico{margin:0;width:55px;height:55px}.note{text-align:center;font-size:12px;color:#ffffffa8;margin-top:15px}
+</style>
+</head>
+<body>
+<main class="phone">
+<div class="status"><span>9:41</span><span>●●●  Wi-Fi  ▰</span></div>
+<section class="clock"><div class="time" id="time">09:41</div><div class="date" id="date">Segunda-feira, 7 de dezembro</div></section>
+<section class="widget"><div><strong>Bom dia ☀️</strong><small>Tenha um ótimo dia!</small></div><div class="weather">🌤️</div></section>
+<section class="apps">
+<div class="app"><div class="ico">📞</div>Telefone</div><div class="app"><div class="ico">💬</div>Mensagens</div><div class="app"><div class="ico">📷</div>Câmera</div><div class="app"><div class="ico">🖼️</div>Fotos</div>
+<div class="app"><div class="ico">🌐</div>Internet</div><div class="app"><div class="ico">🎵</div>Música</div><div class="app"><div class="ico">🗺️</div>Mapas</div><div class="app"><div class="ico">⚙️</div>Ajustes</div>
+<div class="app"><div class="ico">📅</div>Calendário</div><div class="app"><div class="ico">📝</div>Notas</div><div class="app"><div class="ico">🧭</div>Bússola</div><div class="app"><div class="ico">🧮</div>Calculadora</div>
+</section>
+<div class="search">⌕　Buscar aplicativos</div>
+<section class="dock"><div class="ico">📞</div><div class="ico">🌐</div><div class="ico">💬</div><div class="ico">🎵</div></section>
+<div class="note">ASSIS LAUNCHER · Prévia da interface</div>
+</main>
+<script>
+function tick(){const d=new Date();document.getElementById('time').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});}tick();setInterval(tick,1000);
+</script>
+</body></html>
